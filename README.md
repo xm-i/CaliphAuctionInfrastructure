@@ -70,15 +70,25 @@ ansible-playbook -i ansible/inventory/hosts.ini ansible/site.yml -e "postgres_pa
 ```
 
 ## nginx とルーティング / TLS
-- `/` → フロントエンド (SPA, `index.html` フォールバック)
-- `/assets/` → 静的ファイル (キャッシュ 30日)
-- `/api/` → Backend へプロキシ (`http://127.0.0.1:5000/api/`)
+設定は `roles/nginx/templates/` にあります。
+
+| ホスト | 役割 |
+|------|------|
+| `caliphauction.com` | `https://www.caliphauction.com` へリダイレクト |
+| `www.caliphauction.com` | フロントエンド (SPA, `index.html` フォールバック) |
+| `api.caliphauction.com` | すべてのパスを Backend へプロキシ (SignalR Hub の `/auctionHub` を含む) |
+| `cdn.caliphauction.com` | 静的ファイル (キャッシュ 30日) |
+| `analyze.caliphauction.com` | アクセス解析 (Basic 認証) |
+
+`www` では次のパスも設定しています。
+- `/cdn/` → 静的ファイル (キャッシュ 30日)
+- `/api/`, `/hubs/` → Backend の同じパスへプロキシ。現在の Backend とフロントエンドは使っていません
 
 ### TLS / Cloudflare Origin Certificates 対応 (常時有効)
 本構成では Cloudflare を CDN / プロキシとして前段に配置し、オリジンサーバーとの間は **Cloudflare Origin Certificates** で TLS を確立します。
 
-- 80番ポート: 443 へリダイレクト
-- 443番ポート: Cloudflare Origin 証明書を使用、HSTS / セキュリティヘッダー適用済み
+- 80番ポート: nginx では待ち受けていません (UFW では許可)。HTTP から HTTPS へのリダイレクトが必要な場合は Cloudflare 側の設定 (Always Use HTTPS) を使ってください
+- 443番ポート: Cloudflare Origin 証明書を使用。`www` / `api` / `cdn` / `analyze` にセキュリティヘッダーを付与。HSTS は `analyze` だけに付与
 - 証明書パス: `/etc/nginx/ssl/<ドメイン>/cloudflare_origin.pem`, `cloudflare_origin.key`
 
 手順:
@@ -107,16 +117,19 @@ Cloudflare Origin Certificates の有効期限は最大 15 年です。証明書
 - `POSTGRES_PASSWORD` : PostgreSQL ログイン用アプリユーザーパスワード
 - `BECOME_PASSWORD` : (任意) sudo 実行に必要なパスワード（NOPASSWD 設定済みの場合は不要）
 
-### 手動実行方法
-Actions → `Provision Infrastructure` → `Run workflow` で:
-- `host` に `hosts.ini` に記載したホスト名 (例: `vps1`)
-を入力し実行。パスワードは Secrets から自動注入されます。
+### 実行方法
+次のどちらかで実行します。入力項目はなく、接続先とパスワードは Secrets から自動注入されます。
+- Actions → `Provision Infrastructure` → `Run workflow`
+- タグを push する
 
-## 他リポジトリのデプロイ戦略 (将来案)
-- Backend リポジトリ: ビルド & 発行 → scp/rsync で `/opt/caliph-auction/backend` へ配置 → `systemctl restart caliph-backend`
-- Frontend リポジトリ: `npm run build` 成果物を `/var/www/caliph-auction/front` へ同期
-- Assets リポジトリ: 画像追加時に `/var/www/caliph-auction/cdn` へ同期
-- これらはそれぞれのリポジトリの GitHub Actions から SSH or rsync で実行
+### PR の検査
+`.github/workflows/ci.yml` が PR と `master` への push で Playbook の構文と nginx の設定を検査します。サーバーには接続しません。nginx の検査は `tests/nginx.sh` でローカルでも実行できます。
+
+## 他リポジトリのデプロイ
+それぞれのリポジトリの GitHub Actions が、タグの push または手動実行で行います。
+- Backend リポジトリ: ビルド & 発行 → scp で `/opt/caliph-auction/backend` へ配置 → `systemctl restart caliph-backend`
+- Frontend リポジトリ: `npm run build` 成果物を `/var/www/caliph-auction/front` へ rsync で同期
+- Assets リポジトリ: `src/` を `/var/www/caliph-auction/cdn` へ rsync で同期
 
 ## 今後の改善候補
 - 追加セキュリティヘッダー (Content-Security-Policy など)
