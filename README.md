@@ -87,7 +87,7 @@ ansible-playbook -i ansible/inventory/hosts.ini ansible/site.yml -e "postgres_pa
 ### TLS / Cloudflare Origin Certificates 対応 (常時有効)
 本構成では Cloudflare を CDN / プロキシとして前段に配置し、オリジンサーバーとの間は **Cloudflare Origin Certificates** で TLS を確立します。
 
-- 80番ポート: nginx では待ち受けていません (UFW では許可)。HTTP から HTTPS へのリダイレクトは Cloudflare 側の設定 (Always Use HTTPS) で行います
+- 80番ポート: nginx では待ち受けていません (UFW では許可)。HTTP から HTTPS へのリダイレクトが必要な場合は Cloudflare 側の設定 (Always Use HTTPS) を使ってください
 - 443番ポート: Cloudflare Origin 証明書を使用。`www` / `api` / `cdn` / `analyze` にセキュリティヘッダーを付与。HSTS は `analyze` だけに付与
 - 証明書パス: `/etc/nginx/ssl/<ドメイン>/cloudflare_origin.pem`, `cloudflare_origin.key`
 
