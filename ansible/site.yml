@@ -12,7 +12,6 @@
         fail_msg: "postgres_password が指定されていません。ansible-playbook 実行時に -e \"postgres_password=...\" を指定してください。GitHub Actions では Secrets から注入します。"
   roles:
     - role: common
-    - role: dotnet
     - role: postgres
     - role: nginx
     - role: backend_service

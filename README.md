@@ -8,12 +8,14 @@
 Caliph Auction プロジェクトのインフラ用リポジトリです。以下の他リポジトリと連携します:
 
 - `CaliphAuctionFront` (Vue でビルドされたフロントエンド) – ビルド成果物のみこのサーバーへ配置
-- `CaliphAuctionBackend` (ASP.NET Core / .NET 8) – 発行成果物のみこのサーバーへ配置
+- `CaliphAuctionBackend` (ASP.NET Core / .NET 10) – 発行成果物のみこのサーバーへ配置
 - `CaliphAuctionAssets` (画像・静的ファイル) – `/cdn` パスで参照される静的コンテンツ
 - `CaliphAuctionInfrastructure` (本リポジトリ) – サーバープロビジョニング (Ansible), GitHub Actions
 
 本リポジトリでは「実行環境の用意 (nginx, PostgreSQL)」を主に行い、アプリケーションのデプロイ (ファイル配置や再起動) は各アプリ側リポジトリのパイプラインで行う想定です。
 `dotnet` 実行ファイルは Ansible で自動導入せず、サーバー管理者が `/opt/dotnet10/dotnet` に手動配置する運用とします。
+
+以前の Playbook は apt で `aspnetcore-runtime-8.0` を導入していました。Playbook から外しただけなので、適用済みのサーバーには残っています。.NET 8 のサポートは 2026 年 11 月 10 日に終了しているため、ほかに使うアプリがないことを確認してから手動で削除してください。
 
 ## 対象環境
 - OS: Ubuntu 24.04 (VPS 単一サーバー)
@@ -39,7 +41,6 @@ ansible/
   group_vars/all.yml
   roles/
     common/            # 共通: ユーザー, UFW, 基本パッケージ
-    dotnet/            # dotnet 実行ファイルを `/opt/dotnet10/dotnet` に手動配置する前提の補助設定
     postgres/          # PostgreSQL (Ubuntu 標準) 導入と初期設定 (バージョン自動検出は残す)
     nginx/             # nginx インストールとリバプロ設定 (Cloudflare Origin 証明書による TLS)
     backend_service/   # systemd ユニット (Kestrel) 作成
