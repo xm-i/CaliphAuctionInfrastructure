@@ -91,6 +91,8 @@ ansible-playbook -i ansible/inventory/hosts.ini ansible/site.yml -e "postgres_pa
 - 443番ポート: Cloudflare Origin 証明書を使用。`www` / `api` / `cdn` / `analyze` にセキュリティヘッダーを付与。HSTS は `analyze` だけに付与
 - 証明書パス: `/etc/nginx/ssl/<ドメイン>/cloudflare_origin.pem`, `cloudflare_origin.key`
 
+Backend は `X-Forwarded-For` の最後の値をクライアントの IP として扱い、ログイン試行の制限に使います。Cloudflare を経由すると nginx への接続元は Cloudflare の IP になるため、Cloudflare から届いたリクエストに限り、接続元を `CF-Connecting-IP` の値に置き換えます。Cloudflare の IP 範囲は `group_vars/all.yml` の `nginx_cloudflare_ip_ranges` で管理します。[公式の一覧](https://www.cloudflare.com/ips/)が変わったら更新してください。
+
 手順:
 1. Cloudflare Dashboard → SSL/TLS → Origin Server で Origin Certificate を発行
 2. 取得した `.pem` / `.key` をサーバーの `/etc/nginx/ssl/<ドメイン>/` に配置
