@@ -68,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
 HTTPServer(("127.0.0.1", 18080), Handler).serve_forever()
 PY
 pids+=($!)
+# 先に nginx が受け付けを始めると 502 になるため、バックエンドの起動を待つ
+curl -sf --noproxy '*' --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:18080/
 nginx -c "$work_dir/nginx.conf" &
 pids+=($!)
 
@@ -76,7 +78,7 @@ pids+=($!)
 request() {
   local source=$1
   shift
-  curl -sk --noproxy '*' --retry 20 --retry-connrefused --retry-delay 1 --interface "$source" \
+  curl -skf --noproxy '*' --retry 20 --retry-connrefused --retry-delay 1 --interface "$source" \
     --resolve api.caliphauction.com:8443:127.0.0.1 "$@" https://api.caliphauction.com:8443/ | sed 's/.*, *//'
 }
 
